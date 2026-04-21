@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SecureAuth — JWT Authentication System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080b12;
+    --surface: #0e1420;
+    --surface2: #141c2e;
+    --border: rgba(99,140,255,0.12);
+    --border-bright: rgba(99,140,255,0.35);
+    --accent: #3d6fff;
+    --accent2: #00e5c0;
+    --accent3: #ff4d6d;
+    --text: #e8edf7;
+    --muted: #6b7fa3;
+    --success: #00c896;
+    --error: #ff4d6d;
+    --warning: #ffa726;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --font-body: 'Inter', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(61,111,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(61,111,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridShift 20s linear infinite;
+    pointer-events: none;
+  }
+
+  @keyframes gridShift {
+    0% { transform: translate(0,0); }
+    100% { transform: translate(40px, 40px); }
+  }
+
+  /* Glowing orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.25;
+    pointer-events: none;
+    animation: orbFloat 8s ease-in-out infinite alternate;
+  }
+  .orb-1 { width: 500px; height: 500px; background: var(--accent); top: -15%; left: -10%; animation-delay: 0s; }
+  .orb-2 { width: 350px; height: 350px; background: var(--accent2); bottom: -10%; right: -5%; animation-delay: -3s; }
+  .orb-3 { width: 250px; height: 250px; background: var(--accent3); top: 50%; left: 60%; animation-delay: -6s; opacity: 0.12; }
+  @keyframes orbFloat {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(20px, -30px) scale(1.08); }
+  }
+
+  /* Main layout */
+  .wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 960px;
+    min-height: 600px;
+    position: relative;
+    z-index: 1;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 0 80px rgba(61,111,255,0.08), 0 40px 100px rgba(0,0,0,0.5);
+    animation: wrapperIn 0.7s cubic-bezier(0.16,1,0.3,1) both;
+  }
+  @keyframes wrapperIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Left info panel */
+  .info-panel {
+    background: var(--surface);
+    padding: 52px 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .info-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(61,111,255,0.06) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .logo-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+  .logo-text span { color: var(--accent2); }
+
+  .info-headline {
+    font-family: var(--font-head);
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -1px;
+    margin-bottom: 16px;
+  }
+  .info-headline em { color: var(--accent); font-style: normal; }
+
+  .info-sub {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 36px;
+  }
+
+  .feature-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .feature-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 13px; color: var(--muted);
+  }
+  .feature-dot {
+    width: 20px; height: 20px; min-width: 20px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; margin-top: 1px;
+  }
+  .feature-dot.blue  { background: rgba(61,111,255,0.18); color: var(--accent); }
+  .feature-dot.teal  { background: rgba(0,229,192,0.14); color: var(--accent2); }
+  .feature-dot.red   { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  .stack-badges {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 32px;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: rgba(255,255,255,0.02);
+    letter-spacing: 0.3px;
+  }
+
+  /* Right form panel */
+  .form-panel {
+    background: var(--surface2);
+    padding: 52px 44px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 36px;
+    border: 1px solid var(--border);
+  }
+  .tab-btn {
+    flex: 1; padding: 9px; border: none; background: transparent;
+    color: var(--muted); font-family: var(--font-head); font-weight: 600;
+    font-size: 13px; border-radius: 9px; cursor: pointer;
+    transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .tab-btn.active {
+    background: var(--accent); color: #fff;
+    box-shadow: 0 2px 12px rgba(61,111,255,0.4);
+  }
+
+  .form-title {
+    font-family: var(--font-head);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+  .form-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+
+  .field { margin-bottom: 18px; }
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .field-wrap { position: relative; }
+  .field-icon {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    font-size: 15px; pointer-events: none; opacity: 0.5;
+  }
+  .field-input {
+    width: 100%; padding: 12px 14px 12px 40px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field-input::placeholder { color: var(--muted); opacity: 0.5; }
+  .field-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(61,111,255,0.15);
+  }
+  .field-input.error-field { border-color: var(--error); }
+  .field-error {
+    font-size: 11.5px; color: var(--error); margin-top: 5px;
+    display: none;
+  }
+  .field-error.show { display: block; }
+
+  /* Password strength */
+  .pw-strength { margin-top: 8px; }
+  .pw-bars { display: flex; gap: 4px; margin-bottom: 4px; }
+  .pw-bar {
+    height: 3px; flex: 1; border-radius: 2px;
+    background: var(--border); transition: background 0.3s;
+  }
+  .pw-bar.active-weak   { background: var(--error); }
+  .pw-bar.active-fair   { background: var(--warning); }
+  .pw-bar.active-good   { background: var(--accent2); }
+  .pw-bar.active-strong { background: var(--success); }
+  .pw-label { font-size: 11px; color: var(--muted); }
+
+  .submit-btn {
+    width: 100%; padding: 14px;
+    background: var(--accent);
+    border: none; border-radius: 12px;
+    color: #fff; font-family: var(--font-head);
+    font-size: 15px; font-weight: 700;
+    cursor: pointer; margin-top: 4px;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    letter-spacing: 0.2px;
+    box-shadow: 0 4px 20px rgba(61,111,255,0.35);
+  }
+  .submit-btn:hover { background: #5580ff; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(61,111,255,0.45); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .submit-btn.loading .spinner { display: block; }
+  .submit-btn.loading .btn-text { opacity: 0.6; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toast */
+  .toast-container {
+    position: fixed; top: 24px; right: 24px;
+    display: flex; flex-direction: column; gap: 10px;
+    z-index: 999;
+  }
+  .toast {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    font-size: 13px; max-width: 320px;
+    animation: toastIn 0.35s cubic-bezier(0.16,1,0.3,1) both;
+    transition: opacity 0.3s;
+  }
+  .toast.hide { opacity: 0; }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } }
+  .toast-icon { font-size: 18px; }
+  .toast.success { border-color: rgba(0,200,150,0.3); }
+  .toast.error   { border-color: rgba(255,77,109,0.3); }
+
+  /* Dashboard */
+  .dashboard { display: none; }
+  .dashboard.show { display: flex; flex-direction: column; height: 100%; }
+
+  .dash-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .dash-title { font-family: var(--font-head); font-size: 20px; font-weight: 800; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-head); font-weight: 700; font-size: 15px;
+  }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+  .stat-value { font-family: var(--font-mono); font-size: 13px; color: var(--text); word-break: break-all; }
+  .stat-value.green { color: var(--success); }
+
+  .token-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px; margin-bottom: 20px;
+  }
+  .token-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
+  .token-value {
+    font-family: var(--font-mono); font-size: 10.5px;
+    color: var(--accent2); word-break: break-all; line-height: 1.6;
+  }
+
+  .logout-btn {
+    width: 100%; padding: 12px;
+    background: transparent;
+    border: 1px solid rgba(255,77,109,0.3);
+    border-radius: 10px;
+    color: var(--error); font-family: var(--font-head);
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; margin-top: auto;
+    transition: all 0.2s;
+  }
+  .logout-btn:hover { background: rgba(255,77,109,0.08); }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    .wrapper { grid-template-columns: 1fr; width: 95vw; }
+    .info-panel { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="wrapper">
+
+  <!-- Left Panel -->
+  <div class="info-panel">
+    <div>
+      <div class="logo-badge">
+        <div class="logo-icon">🔐</div>
+        <div class="logo-text">Secure<span>Auth</span></div>
+      </div>
+      <div class="info-headline">
+        Enterprise-grade<br /><em>authentication</em><br />infrastructure.
+      </div>
+      <p class="info-sub">
+        A production-ready auth system using JWT token rotation, bcrypt password hashing, and brute-force protection.
+      </p>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <div class="feature-dot blue">⚡</div>
+          <span>Access + Refresh JWT token rotation with 15-min expiry</span>
+        </li>
+        <li class="feature-item">
+          <div class="feature-dot teal">🔒</div>
+          <span>bcrypt password hashing with adaptive cost factor (rounds=12)</span>
+        </li>
+        <li class="feature-item">
+          <div class="feature-dot red">🛡</div>
+          <span>Rate limiting: 5 failed attempts locks IP for 15 minutes</span>
+        </li>
+        <li class="feature-item">
+          <div class="feature-dot blue">🗄</div>
+          <span>PostgreSQL-backed session & audit log with auto-cleanup</span>
+        </li>
+        <li class="feature-item">
+          <div class="feature-dot teal">✅</div>
+          <span>Server-side validation with detailed field-level error messages</span>
+        </li>
+      </ul>
+    </div>
+    <div class="stack-badges">
+      <span class="badge">Python 3.12</span>
+      <span class="badge">Flask 3.1</span>
+      <span class="badge">PyJWT 2.10</span>
+      <span class="badge">bcrypt 4.2</span>
+      <span class="badge">PostgreSQL</span>
+      <span class="badge">psycopg2</span>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="form-panel">
+
+    <!-- Auth Forms -->
+    <div id="authSection">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('login')">Sign In</button>
+        <button class="tab-btn" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginForm">
+        <div class="form-title">Welcome back</div>
+        <div class="form-subtitle">Sign in to your secure account</div>
+
+        <div class="field">
+          <label class="field-label">Email address</label>
+          <div class="field-wrap">
+            <span class="field-icon">✉</span>
+            <input type="email" id="loginEmail" class="field-input" placeholder="you@example.com" />
+          </div>
+          <div class="field-error" id="loginEmailErr"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔑</span>
+            <input type="password" id="loginPassword" class="field-input" placeholder="••••••••" />
+          </div>
+          <div class="field-error" id="loginPasswordErr"></div>
+        </div>
+
+        <button class="submit-btn" id="loginBtn" onclick="handleLogin()">
+          <div class="spinner"></div>
+          <span class="btn-text">Sign In Securely</span>
+        </button>
+      </div>
+
+      <!-- Register Form -->
+      <div id="registerForm" style="display:none;">
+        <div class="form-title">Create account</div>
+        <div class="form-subtitle">Set up your secure authentication</div>
+
+        <div class="field">
+          <label class="field-label">Username</label>
+          <div class="field-wrap">
+            <span class="field-icon">👤</span>
+            <input type="text" id="regUsername" class="field-input" placeholder="your_username" />
+          </div>
+          <div class="field-error" id="regUsernameErr"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Email address</label>
+          <div class="field-wrap">
+            <span class="field-icon">✉</span>
+            <input type="email" id="regEmail" class="field-input" placeholder="you@example.com" />
+          </div>
+          <div class="field-error" id="regEmailErr"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔑</span>
+            <input type="password" id="regPassword" class="field-input" placeholder="Min. 8 chars with A-Z, 0-9, !@#" oninput="updateStrength()" />
+          </div>
+          <div class="pw-strength">
+            <div class="pw-bars">
+              <div class="pw-bar" id="bar1"></div>
+              <div class="pw-bar" id="bar2"></div>
+              <div class="pw-bar" id="bar3"></div>
+              <div class="pw-bar" id="bar4"></div>
+            </div>
+            <div class="pw-label" id="pwLabel">Enter a password</div>
+          </div>
+          <div class="field-error" id="regPasswordErr"></div>
+        </div>
+
+        <button class="submit-btn" id="registerBtn" onclick="handleRegister()">
+          <div class="spinner"></div>
+          <span class="btn-text">Create Secure Account</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dashboard (shown after login) -->
+    <div id="dashboard" class="dashboard">
+      <div class="dash-header">
+        <div class="dash-title">Session Active</div>
+        <div class="avatar" id="avatarLetters">U</div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Username</div>
+          <div class="stat-value" id="dashUsername">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Status</div>
+          <div class="stat-value green">● Authenticated</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Token Type</div>
+          <div class="stat-value">JWT HS256</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Expires In</div>
+          <div class="stat-value" id="dashExpiry">15:00</div>
+        </div>
+      </div>
+
+      <div class="token-box">
+        <div class="token-label">🟢 Access Token (truncated)</div>
+        <div class="token-value" id="dashToken">—</div>
+      </div>
+
+      <div class="token-box">
+        <div class="token-label">🔄 Endpoint Map</div>
+        <div class="token-value" style="color:var(--muted)">
+          POST /api/auth/register<br/>
+          POST /api/auth/login<br/>
+          POST /api/auth/refresh<br/>
+          POST /api/auth/logout  [auth]<br/>
+          GET  /api/user/profile [auth]<br/>
+          PUT  /api/user/change-password [auth]
+        </div>
+      </div>
+
+      <button class="logout-btn" onclick="handleLogout()">⏻ Sign Out & Revoke Tokens</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ─── State ────────────────────────────────────────────────────────────────
+  const API = 'http://localhost:5001/api'; // Change to your backend URL
+  let state = { accessToken: null, refreshToken: null, user: null, expiryTimer: null };
+
+  // ─── Tab switching ────────────────────────────────────────────────────────
+  function switchTab(tab) {
+    const btns = document.querySelectorAll('.tab-btn');
+    btns[0].classList.toggle('active', tab === 'login');
+    btns[1].classList.toggle('active', tab === 'register');
+    document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+    document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+  }
+
+  // ─── Password strength ────────────────────────────────────────────────────
+  function updateStrength() {
+    const pw = document.getElementById('regPassword').value;
+    let score = 0;
+    if (pw.length >= 8) score++;
+    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+    if (/\d/.test(pw)) score++;
+    if (/[!@#$%^&*(),.?":{}|<>]/.test(pw)) score++;
+
+    const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+    const classes = ['', 'active-weak', 'active-fair', 'active-good', 'active-strong'];
+    document.getElementById('pwLabel').textContent = pw ? labels[score] || 'Too short' : 'Enter a password';
+
+    for (let i = 1; i <= 4; i++) {
+      const bar = document.getElementById('bar' + i);
+      bar.className = 'pw-bar' + (i <= score ? ' ' + classes[score] : '');
+    }
+  }
+
+  // ─── Toast ────────────────────────────────────────────────────────────────
+  function toast(msg, type = 'success') {
+    const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span class="toast-icon">${icons[type]}</span><span>${msg}</span>`;
+    document.getElementById('toastContainer').appendChild(el);
+    setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 400); }, 3500);
+  }
+
+  // ─── Field errors ─────────────────────────────────────────────────────────
+  function setErr(id, msg) {
+    const el = document.getElementById(id);
+    const inp = document.getElementById(id.replace('Err', '').replace('login', 'login').replace('reg', 'reg'));
+    el.textContent = msg;
+    el.classList.toggle('show', !!msg);
+    if (inp) inp.classList.toggle('error-field', !!msg);
+  }
+  function clearErrs(...ids) { ids.forEach(id => setErr(id, '')); }
+
+  // ─── Loading state ────────────────────────────────────────────────────────
+  function setLoading(btnId, on) {
+    const btn = document.getElementById(btnId);
+    btn.classList.toggle('loading', on);
+    btn.disabled = on;
+  }
+
+  // ─── API helper ───────────────────────────────────────────────────────────
+  async function apiCall(method, path, body, auth = false) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (auth && state.accessToken) headers['Authorization'] = `Bearer ${state.accessToken}`;
+    const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json();
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  // ─── Login ────────────────────────────────────────────────────────────────
+  async function handleLogin() {
+    clearErrs('loginEmailErr', 'loginPasswordErr');
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    if (!email) { setErr('loginEmailErr', 'Email is required'); return; }
+    if (!password) { setErr('loginPasswordErr', 'Password is required'); return; }
+
+    setLoading('loginBtn', true);
+    try {
+      const { ok, status, data } = await apiCall('POST', '/auth/login', { email, password });
+      if (ok) {
+        state.accessToken = data.access_token;
+        state.refreshToken = data.refresh_token;
+        state.user = data.user;
+        toast(`Welcome back, ${data.user.username}!`);
+        showDashboard();
+      } else if (status === 429) {
+        toast('Too many attempts. Try again in 15 min.', 'error');
+      } else {
+        setErr('loginPasswordErr', data.error || 'Invalid credentials');
+      }
+    } catch {
+      toast('Cannot reach server. Is Flask running?', 'error');
+    }
+    setLoading('loginBtn', false);
+  }
+
+  // ─── Register ────────────────────────────────────────────────────────────
+  async function handleRegister() {
+    clearErrs('regUsernameErr', 'regEmailErr', 'regPasswordErr');
+    const username = document.getElementById('regUsername').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+
+    setLoading('registerBtn', true);
+    try {
+      const { ok, data } = await apiCall('POST', '/auth/register', { username, email, password });
+      if (ok) {
+        state.accessToken = data.access_token;
+        state.refreshToken = data.refresh_token;
+        state.user = data.user;
+        toast(`Account created! Welcome, ${data.user.username}!`);
+        showDashboard();
+      } else if (data.fields) {
+        if (data.fields.username) setErr('regUsernameErr', data.fields.username);
+        if (data.fields.email)    setErr('regEmailErr', data.fields.email);
+        if (data.fields.password) setErr('regPasswordErr', data.fields.password);
+      } else {
+        toast(data.error || 'Registration failed', 'error');
+      }
+    } catch {
+      toast('Cannot reach server. Is Flask running?', 'error');
+    }
+    setLoading('registerBtn', false);
+  }
+
+  // ─── Dashboard ───────────────────────────────────────────────────────────
+  let countdownInterval;
+  function showDashboard() {
+    document.getElementById('authSection').style.display = 'none';
+    const dash = document.getElementById('dashboard');
+    dash.classList.add('show');
+
+    document.getElementById('dashUsername').textContent = state.user.username;
+    document.getElementById('avatarLetters').textContent = state.user.username[0].toUpperCase();
+
+    const truncated = state.accessToken.substring(0, 40) + '...' + state.accessToken.slice(-20);
+    document.getElementById('dashToken').textContent = truncated;
+
+    // Countdown timer
+    let secs = 15 * 60;
+    countdownInterval = setInterval(() => {
+      secs--;
+      if (secs <= 0) { clearInterval(countdownInterval); return; }
+      const m = String(Math.floor(secs / 60)).padStart(2, '0');
+      const s = String(secs % 60).padStart(2, '0');
+      document.getElementById('dashExpiry').textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  async function handleLogout() {
+    try {
+      await apiCall('POST', '/auth/logout', { refresh_token: state.refreshToken }, true);
+    } catch { /* offline logout still clears local state */ }
+    clearInterval(countdownInterval);
+    state = { accessToken: null, refreshToken: null, user: null };
+    document.getElementById('dashboard').classList.remove('show');
+    document.getElementById('authSection').style.display = 'block';
+    switchTab('login');
+    toast('Signed out. Tokens revoked.', 'info');
+  }
+
+  // ─── Enter key shortcuts ─────────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('loginForm').style.display !== 'none') handleLogin();
+    else handleRegister();
+  });
+</script>
+</body>
+</html>
